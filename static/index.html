@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Narrative Pulse · Smart Money Rotation Radar</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1117;--bg-raised:#161b22;--bg-hover:#1c2128;
+  --border:#21262d;--border-mid:#30363d;
+  --accent:#2563eb;--accent-dim:rgba(37,99,235,0.08);
+  --up:#3fb950;--up-dim:rgba(63,185,80,0.1);
+  --down:#f85149;--down-dim:rgba(248,81,73,0.1);
+  --warn:#d29922;--warn-dim:rgba(210,153,34,0.1);
+  --t1:#e6edf3;--t2:#7d8590;--t3:#484f58;
+  --panel-w:368px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t1);font-size:13px;line-height:1.5;overflow:hidden;height:100vh}
+
+.shell{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:192px;flex-shrink:0;border-right:1px solid var(--border);display:flex;flex-direction:column;background:var(--bg);overflow-y:auto}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;transition:margin-right 0.2s ease}
+.main.panel-open{margin-right:var(--panel-w)}
+
+/* SIDEBAR */
+.sidebar-brand{padding:13px 14px;display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;letter-spacing:-0.3px;color:var(--t1);flex-shrink:0}
+.brand-icon{width:26px;height:26px;background:var(--accent);border-radius:5px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sidebar-section{padding:14px 10px 4px}
+.sidebar-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:var(--t3);padding:0 6px;margin-bottom:4px}
+.sidebar-item{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:4px;cursor:pointer;color:var(--t2);font-size:12px;transition:all 0.1s;user-select:none}
+.sidebar-item:hover{background:var(--bg-hover);color:var(--t1)}
+.sidebar-item.active{background:var(--accent);color:#fff}
+.sidebar-item.active .s-score{color:#fff;opacity:0.85}
+.s-dot{width:7px;height:7px;border-radius:2px;flex-shrink:0}
+.s-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s-score{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;flex-shrink:0}
+.sidebar-divider{height:1px;background:var(--border);margin:8px 10px}
+.sidebar-meta{padding:12px 14px;font-size:10px;color:var(--t3);margin-top:auto;border-top:1px solid var(--border);line-height:1.7}
+.sidebar-meta a{color:var(--t3);text-decoration:none}
+.sidebar-meta a:hover{color:var(--t2)}
+
+/* TOPBAR */
+.topbar{height:44px;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:10px;flex-shrink:0}
+.topbar-left{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.topbar-title{font-size:13px;font-weight:700;letter-spacing:-0.3px;white-space:nowrap}
+.topbar-sep{color:var(--t3);font-weight:300}
+.topbar-sub{font-size:11px;color:var(--t3);font-weight:400;white-space:nowrap}
+.topbar-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.tb-live{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--t3)}
+.tb-dot{width:5px;height:5px;border-radius:50%;background:var(--up);animation:pulse 2.5s infinite}
+.tb-ts{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--t3)}
+.refresh-btn{padding:5px 12px;border:1px solid var(--border-mid);border-radius:4px;background:transparent;color:var(--t2);font-size:11px;cursor:pointer;font-family:inherit;transition:all 0.1s}
+.refresh-btn:hover{border-color:var(--t2);color:var(--t1)}
+.refresh-btn:disabled{opacity:0.4;cursor:default}
+
+/* AI STRIP */
+.ai-strip{border-bottom:1px solid var(--border);padding:8px 20px;display:flex;align-items:flex-start;gap:10px;background:var(--bg-raised);flex-shrink:0}
+.ai-strip-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.9px;color:var(--accent);flex-shrink:0;padding-top:3px}
+.ai-strip-dot{width:5px;height:5px;border-radius:50%;background:var(--up);animation:pulse 2.5s infinite;flex-shrink:0;margin-top:6px}
+.ai-strip-text{font-size:12px;color:var(--t2);line-height:1.55;flex:1}
+.ai-strip-text p{margin:0}
+.ai-strip-text strong{color:var(--t1);font-weight:600}
+.ai-strip-loading{font-size:11px;color:var(--t3);padding-top:2px;flex:1}
+.ai-strip-ask{font-size:11px;color:var(--accent);cursor:pointer;flex-shrink:0;padding-top:2px;white-space:nowrap}
+.ai-strip-ask:hover{text-decoration:underline}
+
+/* TABS */
+.tab-row{display:flex;align-items:center;padding:0 20px;border-bottom:1px solid var(--border);flex-shrink:0}
+.tab{padding:9px 12px;font-size:12px;color:var(--t3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.1s;user-select:none;display:flex;align-items:center;gap:5px}
+.tab:hover{color:var(--t2)}
+.tab.active{color:var(--t1);border-bottom-color:var(--accent);font-weight:500}
+.tab-badge{font-family:'IBM Plex Mono',monospace;font-size:9px;background:var(--bg-hover);border-radius:10px;padding:1px 6px;color:var(--t3)}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;overflow-x:auto}
+
+/* ALERT STRIP */
+.alert-strip{display:flex;flex-wrap:wrap;gap:6px;padding:8px 20px;border-bottom:1px solid var(--border)}
+.alert-card{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:3px;font-size:11px;border-left:3px solid var(--accent);background:var(--accent-dim);cursor:pointer}
+.alert-card.exit{border-left-color:var(--warn);background:var(--warn-dim)}
+.alert-name{font-weight:600}
+.alert-tag{color:var(--t2)}
+
+/* NARRATIVE TABLE */
+.nt-wrap{overflow-x:auto}
+.nt{width:100%;border-collapse:collapse;min-width:700px}
+.nt thead tr{border-bottom:1px solid var(--border-mid)}
+.nt th{padding:8px 16px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.7px;color:var(--t3);text-align:left;white-space:nowrap;background:var(--bg);position:sticky;top:0;z-index:1}
+.nt th.r{text-align:right}
+.nt tbody tr{border-bottom:1px solid var(--border);cursor:pointer;transition:background 0.07s}
+.nt tbody tr:hover{background:var(--bg-hover)}
+.nt tbody tr.row-selected{background:var(--accent-dim)}
+.nt tbody tr.row-selected td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.nt td{padding:0 16px;height:44px;vertical-align:middle;white-space:nowrap}
+.nt td.r{text-align:right}
+
+.nt-name{display:flex;align-items:center;gap:9px}
+.nt-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.nt-name-text{font-size:13px;font-weight:600}
+
+/* score diverging bar */
+.score-cell{display:flex;align-items:center;gap:9px;min-width:160px}
+.score-bar{width:88px;height:4px;background:var(--border-mid);border-radius:2px;position:relative;flex-shrink:0}
+.score-center{position:absolute;left:calc(50% - 0.5px);top:-2px;width:1px;height:8px;background:var(--t3)}
+.score-fill{position:absolute;top:0;height:4px;border-radius:2px}
+.score-fill-pos{left:50%;background:var(--up)}
+.score-fill-neg{right:50%;background:var(--down)}
+.score-num{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;min-width:52px}
+.score-num.pos{color:var(--up)}
+.score-num.neg{color:var(--down)}
+.score-num.zero{color:var(--t3)}
+
+/* signal pill */
+.spill{display:inline-flex;align-items:center;font-size:10px;font-weight:600;letter-spacing:0.3px;padding:2px 8px;border-radius:3px;text-transform:uppercase;white-space:nowrap}
+.spill-up{background:var(--up-dim);color:var(--up)}
+.spill-down{background:var(--down-dim);color:var(--down)}
+.spill-neutral{background:var(--bg-hover);color:var(--t3)}
+.rot-tag{font-size:9px;font-weight:600;letter-spacing:0.2px;color:var(--accent);background:var(--accent-dim);padding:2px 6px;border-radius:3px;margin-left:6px;text-transform:uppercase;white-space:nowrap}
+.rot-tag.exit{color:var(--warn);background:var(--warn-dim)}
+
+/* table value cells */
+.nv{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--t2)}
+.nv-up{color:var(--up)}
+.nv-down{color:var(--down)}
+.nv-dim{color:var(--t3)}
+
+/* mini sparkline */
+.mini-spark{display:flex;align-items:flex-end;gap:2px;height:24px;width:60px}
+.ms-bar{flex:1;border-radius:1px;min-height:2px}
+
+/* BOTTOM */
+.section-wrap{padding:20px;border-top:1px solid var(--border)}
+.section-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.9px;color:var(--t3);margin-bottom:14px}
+.track-empty{color:var(--t3);font-size:12px}
+.track-stats{display:flex;gap:28px;margin-bottom:14px}
+.stat-num{font-family:'IBM Plex Mono',monospace;font-size:24px;font-weight:700;line-height:1}
+.stat-lbl{font-size:10px;color:var(--t3);margin-top:3px;text-transform:uppercase;letter-spacing:0.5px}
+.hist-row{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px}
+.hist-row:last-child{border:none}
+.hist-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.hist-name{width:80px;font-weight:600;color:var(--t1)}
+.hist-sig{color:var(--t2);flex:1;font-size:10px;text-transform:uppercase;letter-spacing:0.3px}
+.hist-pct{font-family:'IBM Plex Mono',monospace;font-size:11px}
+
+/* DETAIL PANEL */
+.detail-panel{position:fixed;top:0;right:0;width:var(--panel-w);height:100vh;background:var(--bg);border-left:1px solid var(--border);transform:translateX(100%);transition:transform 0.22s ease;z-index:100;display:flex;flex-direction:column;overflow:hidden}
+.detail-panel.open{transform:translateX(0)}
+.dp-header{padding:16px 16px 13px;border-bottom:1px solid var(--border);flex-shrink:0}
+.dp-toprow{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4px}
+.dp-name-row{display:flex;align-items:center;gap:8px}
+.dp-indicator{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.dp-name{font-size:17px;font-weight:700;letter-spacing:-0.4px}
+.dp-score{font-family:'IBM Plex Mono',monospace;font-size:28px;font-weight:700;letter-spacing:-1.5px;line-height:1;margin:6px 0 8px}
+.dp-badges{display:flex;gap:6px;flex-wrap:wrap}
+.dp-close{width:28px;height:28px;background:var(--bg-hover);border:none;border-radius:4px;color:var(--t2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;line-height:1}
+.dp-close:hover{color:var(--t1)}
+.dp-body{flex:1;overflow-y:auto}
+.dp-sec{padding:13px 16px;border-bottom:1px solid var(--border)}
+.dp-sec-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.9px;color:var(--t3);margin-bottom:10px}
+.dp-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:11px}
+.dp-row-label{color:var(--t2)}
+.dp-row-val{font-family:'IBM Plex Mono',monospace;color:var(--t1)}
+
+/* trend */
+.trend-bars{display:flex;align-items:flex-end;gap:3px;height:36px;margin-bottom:5px}
+.trend-bar{flex:1;border-radius:2px;min-height:2px}
+.trend-lbls{display:flex;justify-content:space-between;margin-top:3px}
+.trend-lbl{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--t3)}
+
+/* flow */
+.flow-row{margin-bottom:9px}
+.flow-top{display:flex;justify-content:space-between;margin-bottom:4px}
+.flow-lbl{font-size:11px;color:var(--t2)}
+.flow-val{font-family:'IBM Plex Mono',monospace;font-size:11px}
+.bar-bg{height:3px;background:var(--border-mid);border-radius:2px;overflow:hidden}
+.bar-fill{height:3px;border-radius:2px;transition:width 0.4s}
+
+/* component bars */
+.comp-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.comp-name{font-size:11px;color:var(--t2);width:112px;flex-shrink:0}
+.comp-bar{flex:1;height:4px;background:var(--border-mid);border-radius:2px;position:relative}
+.comp-center{position:absolute;left:calc(50% - 0.5px);top:-2px;width:1px;height:8px;background:var(--t3)}
+.comp-fill{position:absolute;top:0;height:4px;border-radius:2px;max-width:50%}
+.comp-pos{left:50%;background:var(--up)}
+.comp-neg{right:50%;background:var(--down)}
+.comp-val{font-family:'IBM Plex Mono',monospace;font-size:10px;width:36px;text-align:right;flex-shrink:0}
+
+/* social */
+.soc-tok{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.soc-sym{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;width:56px}
+.soc-bar{flex:1;height:3px;background:var(--border-mid);border-radius:2px;overflow:hidden}
+.soc-fill{height:3px;background:var(--accent)}
+.soc-vol{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--t3);width:38px;text-align:right}
+
+/* tokens */
+.ft-hdr{display:flex;font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:0.7px;color:var(--t3);padding-bottom:5px;border-bottom:1px solid var(--border);margin-bottom:1px}
+.ft-row{display:flex;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px}
+.ft-row:last-child{border:none}
+.ft-sym{font-family:'IBM Plex Mono',monospace;font-weight:700;width:52px}
+.ft-name{flex:1;color:var(--t3);overflow:hidden;text-overflow:ellipsis;padding-right:6px}
+.ft-price{font-family:'IBM Plex Mono',monospace;width:70px;text-align:right;color:var(--t2)}
+.ft-chg{font-family:'IBM Plex Mono',monospace;width:52px;text-align:right}
+.ft-7d{font-family:'IBM Plex Mono',monospace;width:48px;text-align:right;color:var(--t3)}
+
+/* AI CHAT */
+.ai-fab{position:fixed;bottom:20px;right:20px;z-index:200;background:var(--accent);color:#fff;border:none;border-radius:4px;padding:9px 16px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px;font-family:inherit;letter-spacing:-0.1px}
+.ai-fab:hover{background:#1d4ed8}
+.ai-panel{position:fixed;bottom:0;right:0;width:420px;max-height:74vh;background:var(--bg);border:1px solid var(--border-mid);border-bottom:none;z-index:201;display:flex;flex-direction:column;transform:translateY(102%);transition:transform 0.22s ease;border-radius:6px 6px 0 0;overflow:hidden}
+.ai-panel.open{transform:translateY(0)}
+.ai-ph{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.ai-ph-title{font-size:13px;font-weight:700;flex:1;letter-spacing:-0.2px}
+.ai-ph-badge{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;background:var(--up-dim);color:var(--up);padding:2px 7px;border-radius:3px}
+.ai-ph-close{background:none;border:none;color:var(--t3);cursor:pointer;font-size:18px;padding:0;line-height:1}
+.ai-ph-close:hover{color:var(--t1)}
+.ai-chips{padding:10px 12px 0;display:flex;gap:5px;flex-wrap:wrap;flex-shrink:0}
+.ai-chip{font-size:11px;border:1px solid var(--border-mid);border-radius:3px;padding:4px 8px;color:var(--t2);cursor:pointer;background:transparent;font-family:inherit;transition:all 0.1s}
+.ai-chip:hover{border-color:var(--t2);color:var(--t1)}
+.ai-msgs{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.ai-msg{display:flex;flex-direction:column;gap:3px}
+.ai-role{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--t3)}
+.ai-msg.user .ai-role{text-align:right}
+.ai-bubble{padding:8px 11px;border-radius:4px;font-size:12px;line-height:1.6}
+.ai-bubble p{margin:0}
+.ai-bubble strong{font-weight:700}
+.ai-bubble em{color:var(--t2);font-style:italic}
+.ai-msg.assistant .ai-bubble{background:var(--bg-raised);color:var(--t1)}
+.ai-msg.user .ai-bubble{background:var(--accent);color:#fff}
+.ai-msg.thinking .ai-bubble{color:var(--t3);background:var(--bg-raised)}
+.t-dots span{animation:tblink 1.2s ease infinite;display:inline-block;margin:0 1px}
+.t-dots span:nth-child(2){animation-delay:.2s}.t-dots span:nth-child(3){animation-delay:.4s}
+.ai-input-row{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--border);flex-shrink:0}
+.ai-input{flex:1;background:var(--bg-raised);border:1px solid var(--border-mid);border-radius:4px;padding:7px 10px;color:var(--t1);font-size:12px;resize:none;font-family:inherit;outline:none;line-height:1.4}
+.ai-input:focus{border-color:var(--accent)}
+.ai-send{background:var(--accent);color:#fff;border:none;border-radius:4px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+.ai-send:hover{background:#1d4ed8}
+.ai-send:disabled{opacity:0.4;cursor:default}
+.ai-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--t3);gap:6px;font-size:12px;min-height:80px}
+
+/* MISC */
+.up-text{color:var(--up)}.down-text{color:var(--down)}
+.loading-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:14px;color:var(--t3)}
+.loading-bar{width:140px;height:2px;background:var(--border);overflow:hidden;border-radius:2px}
+.lb-fill{height:2px;background:var(--accent);animation:load 1.2s ease infinite;border-radius:2px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.25}}
+@keyframes tblink{0%,80%,100%{opacity:0.25}40%{opacity:1}}
+@keyframes load{0%{width:0;margin-left:0}50%{width:65%;margin-left:0}100%{width:0;margin-left:100%}}
+@media(max-width:900px){.sidebar{display:none}.detail-panel{width:100%}.main.panel-open{margin-right:0}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useCallback}=React;
+
+const COLORS={"AI":"#a78bfa","DeFi":"#3b82f6","L2":"#f59e0b","RWA":"#10b981","DePIN":"#ec4899","Memecoins":"#f97316","Gaming":"#22d3ee","LSDs":"#c084fc","Perps":"#ef4444"};
+const COMP_LABELS={flow_signal:"Smart Money Flow",early_rotation:"Early Rotation",holdings_signal:"SM Holdings",prediction_signal:"Prediction Mkt",price_momentum:"Price Momentum",pressure_signal:"Buy/Sell Pressure",social_signal:"Social Volume",sentiment_signal:"Sentiment",wallet_signal:"Wallet Count"};
+const COMP_ORDER=["flow_signal","early_rotation","holdings_signal","prediction_signal","price_momentum","pressure_signal","social_signal","sentiment_signal","wallet_signal"];
+const QUICK_Q=["What's the strongest signal right now?","Which narrative should I watch today?","Explain what smart money is doing","Any early rotation signals I should know about?","Are there any bearish signals I should be aware of?"];
+
+/* ── utils ── */
+function md(t){
+  if(!t)return{__html:""};
+  let s=t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>")
+    .replace(/`(.+?)`/g,'<code style="font-family:IBM Plex Mono,monospace;font-size:11px;background:var(--bg);padding:1px 4px;border-radius:2px">$1</code>')
+    .replace(/\n\n/g,'</p><p style="margin-top:8px">').replace(/\n/g,"<br>");
+  return{__html:"<p>"+s+"</p>"};
+}
+function fmt(n){if(n==null||isNaN(n))return"—";const a=Math.abs(n),s=n<0?"-":"";if(a>=1e9)return s+"$"+(a/1e9).toFixed(1)+"B";if(a>=1e6)return s+"$"+(a/1e6).toFixed(1)+"M";if(a>=1000)return s+"$"+(a/1000).toFixed(1)+"K";if(a===0)return"$0";return s+"$"+a.toFixed(0);}
+function fmtVol(n){if(!n)return"—";if(n>=1e6)return(n/1e6).toFixed(1)+"M";if(n>=1000)return(n/1000).toFixed(0)+"K";return""+n;}
+function pct(n){if(n==null||isNaN(n))return"—";return(n>=0?"+":"")+n.toFixed(1)+"%";}
+function cls(n){return!n||n===0?"":"nv-"+(n>0?"up":"down")}
+function fmtPrice(p){if(!p)return"—";if(p>=1000)return"$"+p.toFixed(0);if(p>=1)return"$"+p.toFixed(2);if(p>=0.01)return"$"+p.toFixed(4);return"$"+p.toFixed(8);}
+function pillClass(s){if(!s)return"spill-neutral";if(s.includes("INFLOW"))return"spill-up";if(s.includes("OUTFLOW"))return"spill-down";return"spill-neutral";}
+function arrow(s){if(!s)return"";if(s.includes("INFLOW"))return" ↑";if(s.includes("OUTFLOW"))return" ↓";return"";}
+
+/* ── mini sparkline ── */
+function MiniSparkline({name,history}){
+  if(!history||!history.length)return React.createElement("div",{className:"mini-spark"});
+  const vals=history.slice(-5).map(function(h){const n=h.narratives&&h.narratives[name];return n?(n.composite_score||0):0;});
+  const max=Math.max(...vals.map(Math.abs),0.01);
+  return React.createElement("div",{className:"mini-spark"},vals.map(function(v,i){
+    const h=Math.max(Math.round((Math.abs(v)/max)*22),2);
+    const c=v>0.05?"var(--up)":v<-0.05?"var(--down)":"var(--t3)";
+    return React.createElement("div",{key:i,className:"ms-bar",style:{height:h+"px",background:c,opacity:0.85}});
+  }));
+}
+
+/* ── narrative row ── */
+function NarrativeRow({name,data,selected,onSelect,history}){
+  const score=data.composite_score||0;
+  const signal=data.signal||"NEUTRAL";
+  const rotTag=data.rotation_tag||data.cross_narrative_tag||"";
+  const raw=data.raw||{};
+  const barW=Math.min(Math.abs(score),1)*44;
+  return React.createElement("tr",{className:selected?"row-selected":"",onClick:()=>onSelect(name)},
+    React.createElement("td",null,
+      React.createElement("div",{className:"nt-name"},
+        React.createElement("span",{className:"nt-dot",style:{background:COLORS[name]||"#888"}}),
+        React.createElement("span",{className:"nt-name-text"},name))),
+    React.createElement("td",null,
+      React.createElement("div",{className:"score-cell"},
+        React.createElement("div",{className:"score-bar"},
+          React.createElement("div",{className:"score-center"}),
+          React.createElement("div",{className:"score-fill "+(score>=0?"score-fill-pos":"score-fill-neg"),style:{width:barW+"px"}})),
+        React.createElement("span",{className:"score-num "+(score>0.01?"pos":score<-0.01?"neg":"zero")},(score>0?"+":"")+score.toFixed(3)))),
+    React.createElement("td",null,
+      React.createElement("span",{className:"spill "+pillClass(signal)},signal+arrow(signal)),
+      rotTag?React.createElement("span",{className:"rot-tag"+(rotTag.includes("EXIT")||rotTag.includes("OUT")?" exit":"")},rotTag):null),
+    React.createElement("td",{className:"r"},React.createElement("span",{className:"nv "+cls(raw.net_flow_usd)},fmt(raw.net_flow_usd))),
+    React.createElement("td",{className:"r"},React.createElement("span",{className:"nv "+cls(raw.avg_price_change_24h)},pct(raw.avg_price_change_24h))),
+    React.createElement("td",{className:"r"},React.createElement("span",{className:"nv "+cls(raw.avg_price_change_7d)},pct(raw.avg_price_change_7d))),
+    React.createElement("td",{className:"r"},React.createElement("span",{className:"nv nv-dim"},raw.unique_wallets||"—")),
+    React.createElement("td",{className:"r"},React.createElement("span",{className:"nv nv-dim"},raw.holdings_value?fmt(raw.holdings_value):"—")),
+    React.createElement("td",null,React.createElement(MiniSparkline,{name,history}))
+  );
+}
+
+/* ── narrative table ── */
+function NarrativeTable({narratives,rankings,selected,onSelect,history,view}){
+  const rows=rankings.filter(function({name,score}){
+    const d=narratives[name];if(!d)return false;
+    if(view==="inflow")return score>0.05;
+    if(view==="outflow")return score<-0.05;
+    if(view==="rotation")return!!(d.rotation_tag||d.cross_narrative_tag);
+    return true;
+  });
+  if(!rows.length)return React.createElement("div",{style:{padding:"32px 20px",fontSize:12,color:"var(--t3)"}},view==="rotation"?"No rotation signals detected.":"No narratives match this filter.");
+  return React.createElement("div",{className:"nt-wrap"},
+    React.createElement("table",{className:"nt"},
+      React.createElement("thead",null,
+        React.createElement("tr",null,
+          ["Narrative","Score","Signal","Net Flow","24h","7d","Wallets","Holdings","Trend"].map(function(h,i){
+            return React.createElement("th",{key:i,className:i>=3&&i<=7?"r":""},h);
+          }))),
+      React.createElement("tbody",null,
+        rows.map(function({name}){
+          const d=narratives[name];
+          if(!d)return null;
+          return React.createElement(NarrativeRow,{key:name,name,data:d,selected:selected===name,onSelect,history});
+        }))));
+}
+
+/* ── detail panel ── */
+function DetailPanel({name,data,history,onClose}){
+  if(!name||!data)return null;
+  const score=data.composite_score||0;
+  const signal=data.signal||"NEUTRAL";
+  const raw=data.raw||{};
+  const comps=data.components||{};
+  const topTokens=data.top_tokens||[];
+  const socialTokens=data.top_social_tokens||[];
+  const pm=data.prediction_markets||{};
+  const rotTag=data.rotation_tag||data.cross_narrative_tag||"";
+  const rotInt=data.rotation_intensity;
+
+  const buy=raw.buy_volume||0,sell=raw.sell_volume||0,total=buy+sell||1;
+  const trend=(history||[]).slice(-5).map(function(h){const n=h.narratives&&h.narratives[name];return n?(n.composite_score||0):0;});
+  const tMax=Math.max(...trend.map(Math.abs),0.01);
+
+  const pmProb=pm.signal||0; // 0-1 probability
+
+  return React.createElement("div",{className:"detail-panel open"},
+    /* header */
+    React.createElement("div",{className:"dp-header"},
+      React.createElement("div",{className:"dp-toprow"},
+        React.createElement("div",{className:"dp-name-row"},
+          React.createElement("span",{className:"dp-indicator",style:{background:COLORS[name]||"#888"}}),
+          React.createElement("span",{className:"dp-name"},name)),
+        React.createElement("button",{className:"dp-close",onClick:onClose},"×")),
+      React.createElement("div",{className:"dp-score "+(score>0?"up-text":score<0?"down-text":"")},(score>0?"+":"")+score.toFixed(3)),
+      React.createElement("div",{className:"dp-badges"},
+        React.createElement("span",{className:"spill "+pillClass(signal)},signal+arrow(signal)),
+        rotTag&&React.createElement("span",{className:"rot-tag"+(rotTag.includes("EXIT")||rotTag.includes("OUT")?" exit":"")},rotTag))),
+    React.createElement("div",{className:"dp-body"},
+      /* score trend */
+      trend.length>1&&React.createElement("div",{className:"dp-sec"},
+        React.createElement("div",{className:"dp-sec-title"},"Score Trend (",trend.length," Cycles)"),
+        React.createElement("div",{className:"trend-bars"},trend.map(function(v,i){
+          const h=Math.max(Math.round((Math.abs(v)/tMax)*34),2);
+          const c=v>0.05?"var(--up)":v<-0.05?"var(--down)":"var(--t3)";
+          return React.createElement("div",{key:i,className:"trend-bar",style:{height:h+"px",background:c,opacity:i===trend.length-1?1:0.55}});
+        })),
+        React.createElement("div",{className:"trend-lbls"},trend.map(function(v,i){
+          return React.createElement("span",{key:i,className:"trend-lbl "+(v>0?"up-text":v<0?"down-text":"")},(v>0?"+":"")+v.toFixed(2));
+        }))),
+      /* smart money flow */
+      React.createElement("div",{className:"dp-sec"},
+        React.createElement("div",{className:"dp-sec-title"},"Smart Money Flow"),
+        buy>0&&React.createElement("div",{className:"flow-row"},
+          React.createElement("div",{className:"flow-top"},
+            React.createElement("span",{className:"flow-lbl up-text"},"BUY"),
+            React.createElement("span",{className:"flow-val up-text"},fmt(buy)+" · "+Math.round(buy/total*100)+"%")),
+          React.createElement("div",{className:"bar-bg"},React.createElement("div",{className:"bar-fill",style:{width:Math.round(buy/total*100)+"%",background:"var(--up)"}}))
+        ),
+        sell>0&&React.createElement("div",{className:"flow-row"},
+          React.createElement("div",{className:"flow-top"},
+            React.createElement("span",{className:"flow-lbl down-text"},"SELL"),
+            React.createElement("span",{className:"flow-val down-text"},fmt(sell)+" · "+Math.round(sell/total*100)+"%")),
+          React.createElement("div",{className:"bar-bg"},React.createElement("div",{className:"bar-fill",style:{width:Math.round(sell/total*100)+"%",background:"var(--down)"}}))
+        ),
+        React.createElement("div",{style:{fontSize:11,color:"var(--t3)",marginTop:8,display:"flex",gap:14,flexWrap:"wrap"}},
+          React.createElement("span",null,"Wallets\u00a0",React.createElement("b",{style:{fontFamily:"IBM Plex Mono,monospace",color:"var(--t1)",fontWeight:500}},raw.unique_wallets||"—")),
+          React.createElement("span",null,"Trades\u00a0",React.createElement("b",{style:{fontFamily:"IBM Plex Mono,monospace",color:"var(--t1)",fontWeight:500}},raw.trade_count||"—")),
+          raw.holdings_value>0&&React.createElement("span",null,"Holdings\u00a0",React.createElement("b",{style:{fontFamily:"IBM Plex Mono,monospace",color:"var(--t1)",fontWeight:500}},fmt(raw.holdings_value))),
+          (raw.perp_long_volume>0||raw.perp_short_volume>0)&&React.createElement("span",null,
+            "Perps\u00a0",
+            React.createElement("b",{style:{fontFamily:"IBM Plex Mono,monospace",color:"var(--up)",fontWeight:500}},fmt(raw.perp_long_volume)),
+            React.createElement("span",{style:{color:"var(--t3)"}}," / "),
+            React.createElement("b",{style:{fontFamily:"IBM Plex Mono,monospace",color:"var(--down)",fontWeight:500}},fmt(raw.perp_short_volume))
+          )
+        )
+      ),
+      /* signal components */
+      React.createElement("div",{className:"dp-sec"},
+        React.createElement("div",{className:"dp-sec-title"},"Signal Components"),
+        COMP_ORDER.map(function(k){
+          const v=comps[k];if(v==null)return null;
+          const w=Math.min(Math.abs(v),1)*50;
+          return React.createElement("div",{key:k,className:"comp-row"},
+            React.createElement("span",{className:"comp-name"},COMP_LABELS[k]||k),
+            React.createElement("div",{className:"comp-bar"},
+              React.createElement("div",{className:"comp-center"}),
+              React.createElement("div",{className:"comp-fill "+(v>=0?"comp-pos":"comp-neg"),style:{width:w+"%"}})),
+            React.createElement("span",{className:"comp-val "+(v>0?"up-text":v<0?"down-text":"nv-dim")},(v>0?"+":"")+v.toFixed(2)));
+        })),
+      /* social */
+      (raw.galaxy_score||raw.social_sentiment||raw.social_volume)&&React.createElement("div",{className:"dp-sec"},
+        React.createElement("div",{className:"dp-sec-title"},"Social Intelligence · LunarCrush"),
+        raw.galaxy_score&&React.createElement("div",{className:"dp-row"},React.createElement("span",{className:"dp-row-label"},"Galaxy Score"),React.createElement("span",{className:"dp-row-val"},raw.galaxy_score.toFixed(0))),
+        raw.social_sentiment&&React.createElement("div",{className:"dp-row"},React.createElement("span",{className:"dp-row-label"},"Sentiment"),React.createElement("span",{className:"dp-row-val"},raw.social_sentiment.toFixed(1))),
+        raw.social_volume&&React.createElement("div",{className:"dp-row"},React.createElement("span",{className:"dp-row-label"},"Social Volume"),React.createElement("span",{className:"dp-row-val"},fmtVol(raw.social_volume))),
+        socialTokens.length>0&&React.createElement("div",{style:{marginTop:8}},
+          React.createElement("div",{style:{fontSize:10,color:"var(--t3)",marginBottom:6,textTransform:"uppercase",letterSpacing:"0.7px",fontWeight:600}},"Top Social Tokens"),
+          socialTokens.slice(0,3).map(function(t,i){
+            const mx=Math.max(...socialTokens.map(x=>x.social_volume||0),1);
+            return React.createElement("div",{key:i,className:"soc-tok"},
+              React.createElement("span",{className:"soc-sym"},t.symbol),
+              React.createElement("div",{className:"soc-bar"},React.createElement("div",{className:"soc-fill",style:{width:((t.social_volume||0)/mx*100)+"%"}})),
+              React.createElement("span",{className:"soc-vol"},fmtVol(t.social_volume)));
+          }))),
+      /* prediction markets */
+      pm.market_count>0&&React.createElement("div",{className:"dp-sec"},
+        React.createElement("div",{className:"dp-sec-title"},"Prediction Markets · Polymarket"),
+        React.createElement("div",{className:"dp-row"},
+          React.createElement("span",{className:"dp-row-label"},"YES Probability"),
+          React.createElement("span",{className:"dp-row-val "+(pmProb>0.5?"up-text":pmProb<0.4?"down-text":"")},Math.round(pmProb*100)+"%")),
+        React.createElement("div",{className:"bar-bg",style:{margin:"6px 0 8px"}},
+          React.createElement("div",{className:"bar-fill",style:{width:Math.round(pmProb*100)+"%",background:pmProb>0.5?"var(--up)":pmProb<0.4?"var(--down)":"var(--warn)"}})),
+        React.createElement("div",{style:{fontSize:11,color:"var(--t3)",display:"flex",gap:14}},
+          React.createElement("span",null,"Markets\u00a0",React.createElement("span",{style:{fontFamily:"IBM Plex Mono,monospace",color:"var(--t1)"}},pm.market_count)),
+          pm.volume_24h&&React.createElement("span",null,"Vol 24h\u00a0",React.createElement("span",{style:{fontFamily:"IBM Plex Mono,monospace",color:"var(--t1)"}},fmt(pm.volume_24h))))),
+      /* cross-narrative */
+      rotInt!=null&&React.createElement("div",{className:"dp-sec"},
+        React.createElement("div",{className:"dp-sec-title"},"Cross-Narrative Signal"),
+        React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8}},
+          rotTag&&React.createElement("span",{className:"rot-tag "+(rotTag.includes("OUT")||rotTag.includes("EXIT")?"exit":"")},rotTag),
+          React.createElement("span",{style:{fontFamily:"IBM Plex Mono,monospace",fontSize:12}},
+            "z-score\u00a0",
+            React.createElement("span",{className:rotInt>0?"up-text":"down-text"},(rotInt>0?"+":"")+rotInt.toFixed(2)+"σ")))),
+      /* all tokens */
+      topTokens.length>0&&React.createElement("div",{className:"dp-sec"},
+        React.createElement("div",{className:"dp-sec-title"},"All Tokens"),
+        React.createElement("div",{className:"ft-hdr"},
+          React.createElement("span",{style:{width:52}},"SYM"),
+          React.createElement("span",{style:{flex:1}},"Name"),
+          React.createElement("span",{style:{width:70,textAlign:"right"}},"Price"),
+          React.createElement("span",{style:{width:52,textAlign:"right"}},"24h"),
+          React.createElement("span",{style:{width:48,textAlign:"right"}},"7d")),
+        topTokens.map(function(t,i){
+          return React.createElement("div",{key:i,className:"ft-row"},
+            React.createElement("span",{className:"ft-sym"},t.symbol),
+            React.createElement("span",{className:"ft-name"},t.name||""),
+            React.createElement("span",{className:"ft-price"},fmtPrice(t.price)),
+            React.createElement("span",{className:"ft-chg "+(t.change_24h>0?"up-text":t.change_24h<0?"down-text":"nv-dim")},pct(t.change_24h)),
+            React.createElement("span",{className:"ft-7d "+(t.change_7d>0?"up-text":t.change_7d<0?"down-text":"nv-dim")},pct(t.change_7d)));
+        }))
+    )
+  );
+}
+
+/* ── track record ── */
+function TrackRecord({track}){
+  if(!track||!track.total_signals)return React.createElement("div",{className:"track-empty"},"Track record builds after 2+ data cycles with INFLOW or OUTFLOW signals.");
+  const records=track.records||[];
+  return React.createElement("div",null,
+    React.createElement("div",{className:"track-stats"},
+      [{n:track.total_signals,l:"Signals"},{n:track.correct,l:"Correct"},{n:(track.accuracy||0).toFixed(0)+"%",l:"Accuracy",c:track.accuracy>=60?"up-text":track.accuracy<40?"down-text":""}].map(function(s,i){
+        return React.createElement("div",{key:i},
+          React.createElement("div",{className:"stat-num "+(s.c||"")},s.n),
+          React.createElement("div",{className:"stat-lbl"},s.l));
+      })),
+    records.slice(-8).map(function(r,i){
+      return React.createElement("div",{key:i,className:"hist-row"},
+        React.createElement("span",{className:"hist-dot",style:{background:r.correct?"var(--up)":"var(--down)"}}),
+        React.createElement("span",{className:"hist-name"},r.narrative),
+        React.createElement("span",{className:"hist-sig"},r.signal),
+        React.createElement("span",{className:"hist-pct "+(r.price_now_7d>0?"up-text":r.price_now_7d<0?"down-text":"")},pct(r.price_now_7d)));
+    }));
+}
+
+/* ── sidebar ── */
+function Sidebar({rankings,active,onSelect}){
+  return React.createElement("div",{className:"sidebar"},
+    React.createElement("div",{className:"sidebar-brand"},
+      React.createElement("div",{className:"brand-icon"},
+        React.createElement("svg",{width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"#fff",strokeWidth:2.5,strokeLinecap:"round"},
+          React.createElement("polyline",{points:"22 12 18 12 15 21 9 3 6 12 2 12"}))),
+      "Narrative Pulse"),
+    React.createElement("div",{className:"sidebar-section"},
+      React.createElement("div",{className:"sidebar-label"},"Overview"),
+      React.createElement("div",{className:"sidebar-item"+(active==="all"?" active":""),onClick:()=>onSelect("all")},
+        React.createElement("svg",{width:11,height:11,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2},
+          React.createElement("rect",{x:3,y:3,width:7,height:7}),React.createElement("rect",{x:14,y:3,width:7,height:7}),
+          React.createElement("rect",{x:3,y:14,width:7,height:7}),React.createElement("rect",{x:14,y:14,width:7,height:7})),
+        React.createElement("span",{className:"s-name"},"All Narratives"),
+        React.createElement("span",{className:"s-score"},rankings.length))),
+    React.createElement("div",{className:"sidebar-divider"}),
+    React.createElement("div",{className:"sidebar-section"},
+      React.createElement("div",{className:"sidebar-label"},"Narratives"),
+      rankings.map(function({name,score}){
+        return React.createElement("div",{key:name,className:"sidebar-item"+(active===name?" active":""),onClick:()=>onSelect(name)},
+          React.createElement("span",{className:"s-dot",style:{background:COLORS[name]||"#888"}}),
+          React.createElement("span",{className:"s-name"},name),
+          React.createElement("span",{className:"s-score "+(active===name?"":score>0?"up-text":"down-text")},(score>0?"+":"")+score.toFixed(2)));
+      })),
+    React.createElement("div",{className:"sidebar-meta"},
+      "Powered by\u00a0",React.createElement("a",{href:"https://nansen.ai",target:"_blank",rel:"noopener"},"Nansen CLI"),React.createElement("br"),
+      "#NansenCLI Challenge"));
+}
+
+/* ── ai chat ── */
+function AskClaude({focusedNarrative,externalOpen,onExternalOpenHandled}){
+  const [open,setOpen]=useState(false);
+  const [msgs,setMsgs]=useState([]);
+  const [q,setQ]=useState("");
+  const [busy,setBusy]=useState(false);
+  const endRef=useRef(null);
+
+  useEffect(()=>{if(externalOpen){setOpen(true);onExternalOpenHandled&&onExternalOpenHandled();}}, [externalOpen]);
+  useEffect(()=>{endRef.current&&endRef.current.scrollIntoView({behavior:"smooth"});},[msgs]);
+
+  function send(question){
+    const txt=(question||q).trim();if(!txt||busy)return;
+    setQ("");
+    setMsgs(m=>[...m,{role:"user",text:txt},{role:"assistant",thinking:true}]);
+    setBusy(true);
+    fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:txt,focused_on:focusedNarrative||""})})
+      .then(r=>r.json()).then(d=>{setMsgs(m=>[...m.slice(0,-1),{role:"assistant",text:d.answer||d.error||"No response."}]);setBusy(false);})
+      .catch(()=>{setMsgs(m=>[...m.slice(0,-1),{role:"assistant",text:"Request failed. Is serve.py running?"}]);setBusy(false);});
+  }
+
+  return React.createElement("div",null,
+    !open&&React.createElement("button",{className:"ai-fab",onClick:()=>setOpen(true)},
+      React.createElement("svg",{width:13,height:13,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.5,strokeLinecap:"round"},React.createElement("polyline",{points:"22 12 18 12 15 21 9 3 6 12 2 12"})),
+      "Ask AI"),
+    React.createElement("div",{className:"ai-panel"+(open?" open":"")},
+      React.createElement("div",{className:"ai-ph"},
+        React.createElement("span",{className:"ai-ph-title"},"AI Analysis"),
+        React.createElement("span",{className:"ai-ph-badge"},"Live Data"),
+        React.createElement("button",{className:"ai-ph-close",onClick:()=>setOpen(false)},"×")),
+      msgs.length===0&&React.createElement("div",null,
+        React.createElement("div",{className:"ai-chips"},QUICK_Q.map(function(qk,i){return React.createElement("button",{key:i,className:"ai-chip",onClick:()=>send(qk)},qk);})),
+        React.createElement("div",{className:"ai-empty"},
+          focusedNarrative?React.createElement("span",null,"Focused on\u00a0",React.createElement("strong",{style:{color:"var(--accent)"}},focusedNarrative)):
+            React.createElement("span",null,"Ask about any narrative or signal."))),
+      msgs.length>0&&React.createElement("div",{className:"ai-msgs"},
+        msgs.map(function(m,i){
+          return React.createElement("div",{key:i,className:"ai-msg "+(m.role==="user"?"user":"assistant")+(m.thinking?" thinking":"")},
+            React.createElement("div",{className:"ai-role"},m.role==="user"?"You":"AI Analyst"),
+            m.thinking?React.createElement("div",{className:"ai-bubble"},React.createElement("span",{className:"t-dots"},React.createElement("span",null,"●"),React.createElement("span",null,"●"),React.createElement("span",null,"●"))):
+              m.role==="assistant"?React.createElement("div",{className:"ai-bubble",dangerouslySetInnerHTML:md(m.text)}):
+              React.createElement("div",{className:"ai-bubble"},m.text));
+        }),
+        React.createElement("div",{ref:endRef})),
+      React.createElement("div",{className:"ai-input-row"},
+        React.createElement("textarea",{className:"ai-input",rows:1,placeholder:"Ask about any narrative or signal\u2026",value:q,onChange:e=>setQ(e.target.value),onKeyDown:e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}}}),
+        React.createElement("button",{className:"ai-send",disabled:!q.trim()||busy,onClick:()=>send()},"Send"))));
+}
+
+/* ── app ── */
+function App(){
+  const [data,setData]=useState(null);
+  const [history,setHistory]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [active,setActive]=useState("all");
+  const [view,setView]=useState("all");
+  const [selected,setSelected]=useState(null);
+  const [refreshing,setRefreshing]=useState(false);
+  const [aiSummary,setAiSummary]=useState("");
+  const [aiLoading,setAiLoading]=useState(false);
+  const [chatOpen,setChatOpen]=useState(false);
+
+  function doFetch(){
+    return Promise.all([
+      fetch("/api/latest").then(r=>r.json()),
+      fetch("/api/history").then(r=>r.ok?r.json():[]).catch(()=>[])
+    ]).then(([d,h])=>{setData(d);setHistory(Array.isArray(h)?h:[]);return d;});
+  }
+
+  function fetchSummary(){
+    setAiLoading(true);
+    fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:"In 2-3 sentences, what is the most important smart money signal right now? Be direct, specific, and bold the key finding."})})
+      .then(r=>r.json()).then(d=>{if(d.answer&&!d.answer.includes("not configured"))setAiSummary(d.answer);})
+      .catch(()=>{}).finally(()=>setAiLoading(false));
+  }
+
+  useEffect(()=>{
+    doFetch().then(()=>fetchSummary()).catch(()=>{}).finally(()=>setLoading(false));
+    const t=setInterval(()=>doFetch().catch(()=>{}),5*60*1000);
+    return()=>clearInterval(t);
+  },[]);
+
+  useEffect(()=>{const h=e=>{if(e.key==="Escape")setSelected(null);};document.addEventListener("keydown",h);return()=>document.removeEventListener("keydown",h);},[]);
+
+  if(loading)return React.createElement("div",{className:"loading-wrap"},
+    React.createElement("div",{style:{display:"flex",alignItems:"center",gap:9,fontWeight:700,fontSize:14,letterSpacing:"-0.3px"}},
+      React.createElement("div",{style:{width:26,height:26,background:"var(--accent)",borderRadius:5,display:"flex",alignItems:"center",justifyContent:"center"}},
+        React.createElement("svg",{width:13,height:13,viewBox:"0 0 24 24",fill:"none",stroke:"#fff",strokeWidth:2.5,strokeLinecap:"round"},
+          React.createElement("polyline",{points:"22 12 18 12 15 21 9 3 6 12 2 12"}))),
+      "Narrative Pulse"),
+    React.createElement("div",{className:"loading-bar"},React.createElement("div",{className:"lb-fill"})),
+    React.createElement("span",{style:{fontSize:11}},"Loading smart money data\u2026"));
+
+  if(!data||!data.narratives)return React.createElement("div",{className:"loading-wrap"},
+    React.createElement("span",{style:{fontSize:13}},"No data. Run python main.py or python mock_preview.py"));
+
+  const narratives=data.narratives||{};
+  // Normalize: API returns {narrative, score}, we use {name, score}
+  const rankings=(data.rankings||[]).map(r=>({name:r.narrative,score:r.score||r.composite_score||0}));
+  const track=data.track_record||{};
+  const ts=data.timestamp?new Date(data.timestamp).toLocaleString("en-US",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}):"—";
+
+  const alerts=rankings.filter(function({name}){const d=narratives[name];return d&&(d.rotation_tag||d.cross_narrative_tag);});
+  const displayRankings=active==="all"?rankings:rankings.filter(r=>r.name===active);
+
+  const tabCounts={
+    all:displayRankings.length,
+    inflow:displayRankings.filter(r=>r.score>0.05).length,
+    outflow:displayRankings.filter(r=>r.score<-0.05).length,
+    rotation:displayRankings.filter(r=>{const d=narratives[r.name];return d&&(d.rotation_tag||d.cross_narrative_tag);}).length
+  };
+
+  return React.createElement("div",{className:"shell"},
+    React.createElement(Sidebar,{rankings,active,onSelect:n=>{setActive(n);setSelected(null);}}),
+    React.createElement("div",{className:"main"+(selected?" panel-open":"")},
+      /* topbar */
+      React.createElement("div",{className:"topbar"},
+        React.createElement("div",{className:"topbar-left"},
+          React.createElement("span",{className:"topbar-title"},active==="all"?"All Narratives":active),
+          React.createElement("span",{className:"topbar-sep"},"·"),
+          React.createElement("span",{className:"topbar-sub"},displayRankings.length+" narratives")),
+        React.createElement("div",{className:"topbar-right"},
+          React.createElement("div",{className:"tb-live"},React.createElement("div",{className:"tb-dot"}),React.createElement("span",{className:"tb-ts"},ts)),
+          React.createElement("button",{className:"refresh-btn",disabled:refreshing,onClick:()=>{setRefreshing(true);doFetch().finally(()=>setRefreshing(false));}},refreshing?"Refreshing…":"↻ Refresh"))),
+      /* ai strip */
+      (aiSummary||aiLoading)&&React.createElement("div",{className:"ai-strip"},
+        React.createElement("span",{className:"ai-strip-label"},"AI"),
+        aiSummary&&React.createElement("div",{className:"ai-strip-dot"}),
+        aiLoading&&!aiSummary?React.createElement("span",{className:"ai-strip-loading"},"Analyzing signals\u2026"):
+          React.createElement("div",{className:"ai-strip-text",dangerouslySetInnerHTML:md(aiSummary)}),
+        aiSummary&&React.createElement("span",{className:"ai-strip-ask",onClick:()=>setChatOpen(true)},"Ask follow-up →")),
+      /* tabs */
+      React.createElement("div",{className:"tab-row"},
+        [{id:"all",l:"All"},{id:"inflow",l:"Inflow"},{id:"outflow",l:"Outflow"},{id:"rotation",l:"Rotation"}].map(function(t){
+          return React.createElement("div",{key:t.id,className:"tab"+(view===t.id?" active":""),onClick:()=>setView(t.id)},
+            t.l,React.createElement("span",{className:"tab-badge"},tabCounts[t.id]||0));
+        })),
+      /* content */
+      React.createElement("div",{className:"content"},
+        /* alert strip */
+        alerts.length>0&&view==="rotation"&&React.createElement("div",{className:"alert-strip"},
+          alerts.map(function({name}){
+            const d=narratives[name],tag=d.rotation_tag||d.cross_narrative_tag||"";
+            return React.createElement("div",{key:name,className:"alert-card"+(tag.includes("OUT")||tag.includes("EXIT")?" exit":""),onClick:()=>setSelected(name)},
+              React.createElement("span",{className:"alert-name"},name),
+              React.createElement("span",{className:"alert-tag"},tag));
+          })),
+        /* table */
+        React.createElement(NarrativeTable,{narratives,rankings:displayRankings,selected,onSelect:setSelected,history,view}),
+        /* track record */
+        React.createElement("div",{className:"section-wrap"},
+          React.createElement("div",{className:"section-title"},"Signal Track Record"),
+          React.createElement(TrackRecord,{track})))),
+    /* detail panel */
+    selected&&React.createElement(DetailPanel,{name:selected,data:narratives[selected],history,onClose:()=>setSelected(null)}),
+    /* ai chat */
+    React.createElement(AskClaude,{focusedNarrative:selected,externalOpen:chatOpen,onExternalOpenHandled:()=>setChatOpen(false)}));
+}
+
+ReactDOM.render(React.createElement(App),document.getElementById("root"));
+</script>
+</body>
+</html>
