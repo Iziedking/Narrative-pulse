@@ -79,7 +79,7 @@ def score_narratives(
 
         dune_volume = dn.get("dex_volume_24h", 0)
 
-        # --- Signal Components (each -1 to +1) ---
+        # signal components
 
         flow_signal = normalize(net_flow, -max_flow, max_flow) if max_flow > 0 else 0
 
@@ -133,7 +133,6 @@ def score_narratives(
         else:
             early_rotation = 0
 
-        # Updated weights: 8 components, total 100%
         composite = (
             flow_signal      * 0.22 +
             early_rotation   * 0.22 +
@@ -163,7 +162,7 @@ def score_narratives(
             signal = "NEUTRAL"
             label = "No strong directional signal"
 
-        # Early rotation detection (the money signal)
+        # rotation tag
         if flow_signal > 0.3 and -5 < price_24h < volatility_threshold:
             rotation_tag = "EARLY ROTATION IN"
         elif flow_signal < -0.3 and price_24h > smart_exit_threshold:

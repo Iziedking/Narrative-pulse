@@ -106,7 +106,6 @@ def collect_smart_money_trades() -> dict:
             value = float(trade.get("trade_value_usd", trade.get("value_usd", 0)) or 0)
             wallet = trade.get("trader_address", trade.get("address", ""))
 
-            # Classify the bought token (smart money accumulation)
             bought_sym = trade.get("token_bought_symbol", "")
             sold_sym = trade.get("token_sold_symbol", "")
             bought_sectors = trade.get("token_bought_sectors", trade.get("bought_sectors", []))

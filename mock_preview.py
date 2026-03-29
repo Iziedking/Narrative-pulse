@@ -22,7 +22,7 @@ def _print_nansen_call_plan():
     print(f"  [nansen] $ nansen research smart-money perp-trades --limit 50")
     print(f"  [nansen] $ nansen research pm market-screener --limit 100")
     print(f"  {'-' * 58}")
-    print(f"  Total: 26 Nansen CLI calls · 8 chains · ~26 credits/cycle")
+    print(f"  Total: 26 Nansen CLI calls | 8 chains | ~26 credits/cycle")
     print("=" * 62)
     print()
 
